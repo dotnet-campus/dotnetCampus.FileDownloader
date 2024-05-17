@@ -1,5 +1,5 @@
 using System;
-
+using System.Globalization;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -27,8 +27,6 @@ public partial class App : Application
 
     protected async override void OnLaunched(LaunchActivatedEventArgs args)
     {
-       
-        
         var builder = this.CreateBuilder(args)
             .UseToolkitNavigation()
             .Configure(host =>
@@ -57,7 +55,12 @@ public partial class App : Application
         MainWindow.EnableHotReload();
 #endif
         Host = await builder.NavigateAsync<Shell>();
+        var localizationService = Host.Services.GetRequiredService<ILocalizationService>();
+        var currentCulture = CultureInfo.CurrentCulture;
+        await localizationService.SetCurrentCultureAsync(currentCulture);
+
         var localizer = (Uno.Extensions.Localization.ResourceLoaderStringLocalizer) Host.Services.GetRequiredService<IStringLocalizer>();
+
         string title = localizer["ApplicationName"];
         
         MainWindow.Title = title;
