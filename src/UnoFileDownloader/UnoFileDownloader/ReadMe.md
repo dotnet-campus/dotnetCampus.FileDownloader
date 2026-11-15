@@ -8,7 +8,7 @@
 - 支持 .NET 10 / WinUI 的 Visual Studio 和 Uno Platform 扩展；Windows 目标使用 Visual Studio MSBuild 构建。
 - Linux / macOS 使用 Desktop 目标，并安装 Uno 官方文档要求的系统依赖。
 
-请打开上级目录的 `UnoFileDownloader.sln`，而不是仓库根目录的解决方案（后者不包含 Uno 应用）。
+请打开上级目录的 `UnoFileDownloader.slnx`，而不是仓库根目录的解决方案（后者不包含 Uno 应用）。
 
 ## 版本管理
 
@@ -32,7 +32,15 @@
 
 ## 验证状态
 
-已通过 Debug Desktop 和 Windows x64 构建。Windows 构建仍存在 SDK 配套开发工具的 SkiaSharp 版本冲突、主题 `ColorOverrideSource` 弃用和 AnyCPU 默认发布配置缺失警告；构建通过不代表这些警告已消除。
+已通过以下 Debug 构建（RID 均为 `win-x64`）：Desktop 使用 `dotnet build`，Windows 使用 Visual Studio MSBuild；最终两次构建均为 0 警告、0 错误。
+
+三个 Windows 警告的修复依据：
+
+- **SkiaSharp 开发工具依赖冲突**：SDK 7.0.22 的本地 `ReadMe.md` 指定 SkiaSharp 4.156.0，但 Uno.UI.App.Mcp 2.0.3 的 NuGet 清单仍声明 4.151.1，开发工具程序集实际引用 4.156.0。Windows 目标显式引用 4.156.0（CPM 使用 `VersionOverride`），与 SDK 基准一致；保留 MCP、Hot Design 和 Studio 功能，不改变 Desktop 的 SDK 隐式依赖。
+- **主题属性弃用**：将 `MaterialToolkitTheme.ColorOverrideSource` 迁移到 `MaterialToolkitTheme.Colors` 下的 `Uno.Themes.ThemeColors.OverrideSource`，继续加载原调色板，不改变颜色资源。
+- **AnyCPU 发布配置缺失**：SDK 的 `Uno.SingleProject.WinAppSdk.targets` 在显式 RID 下可能先选择 `win-AnyCPU.pubxml`。Windows 目标按 `win-x64` / `win-x86` / `win-arm64` RID 选择已有配置，且仅在未显式指定 `PublishProfile` 时生效；通过 `AppDesignerFolder` 指向 `Platforms/Windows/Properties`，使 .NET SDK 能找到并真正导入配置，而非仅消除提示。未提供 RID 时仍由 Uno SDK 按宿主架构选择。
+
+未新增警告抑制或禁用功能。首次构建重新编译下载核心 `net6.0` 时另有 25 个既有警告（第三方源码包的可空性、核心库的可空性、XML 注释和 `WebRequest` 弃用）；它们不属于本次三个警告的范围，最终增量构建的 0 警告不代表已修复这些问题。未执行 headless 测试，也未验证 x86 / ARM64、Release 构建。
 
 尚未验证各操作系统上的 UI 启动、导航、新建下载、进度更新、下载记录恢复及打包发布。发布前需完成相应平台的运行回归。
 
@@ -41,3 +49,7 @@
 - [Uno SDK 与依赖管理](https://aka.platform.uno/using-uno-sdk)
 - [Uno 7 迁移指南](https://platform.uno/docs/articles/migrating-to-uno-7.html)
 - [开发环境配置](https://aka.platform.uno/get-started)
+- [Material 主题与 Colors 属性](https://platform.uno/docs/articles/external/uno.themes/doc/material-getting-started.html)
+- [Windows App SDK 发布](https://platform.uno/docs/articles/uno-publishing-windows.html)
+
+发布配置的搜索规则同时核对了本机 .NET SDK 10.0.302 的 `Microsoft.NET.Sdk.ImportPublishProfile.targets`；版本选择及默认发布配置行为以安装的 Uno.Sdk 7.0.22 文件为准。

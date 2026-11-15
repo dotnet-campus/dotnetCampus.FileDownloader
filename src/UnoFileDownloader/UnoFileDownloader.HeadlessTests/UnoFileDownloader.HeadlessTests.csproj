@@ -1,0 +1,18 @@
+<Project Sdk="Uno.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-desktop</TargetFramework>
+    <OutputType>Library</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <ApplicationId>UnoFileDownloader.HeadlessTests</ApplicationId>
+    <ApplicationTitle>UnoFileDownloader Headless Tests</ApplicationTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UnoFileDownloader/UnoFileDownloader.csproj" />
+    <PackageReference Include="Uno.WinUI.Runtime.Headless" VersionOverride="7.0.65" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" VersionOverride="17.14.1" />
+    <PackageReference Include="MSTest.TestAdapter" VersionOverride="3.10.4" />
+    <PackageReference Include="MSTest.TestFramework" VersionOverride="3.10.4" />
+  </ItemGroup>
+</Project>

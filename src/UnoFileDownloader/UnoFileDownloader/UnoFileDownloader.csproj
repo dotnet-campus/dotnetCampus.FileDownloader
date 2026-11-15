@@ -43,6 +43,15 @@
       Navigation;
     </UnoFeatures>
   </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <AppDesignerFolder>Platforms\Windows\Properties</AppDesignerFolder>
+    <!-- With an explicit RID, the SDK otherwise selects win-AnyCPU before normalizing Platform. -->
+    <PublishProfile Condition="'$(PublishProfile)' == '' and ('$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'win-x86' or '$(RuntimeIdentifier)' == 'win-arm64')">$(RuntimeIdentifier).pubxml</PublishProfile>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <!-- Match SDK 7.0.22 and the dev-tool assemblies; their NuGet dependency still requests 4.151.1. -->
+    <PackageReference Include="SkiaSharp" VersionOverride="4.156.0" PrivateAssets="all" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\dotnetCampus.FileDownloader\dotnetCampus.FileDownloader.csproj" />
   </ItemGroup>
