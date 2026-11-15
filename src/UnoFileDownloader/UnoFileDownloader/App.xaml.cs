@@ -54,7 +54,7 @@ public partial class App : Application
         MainWindow = builder.Window;
         //MainWindow = new Window();
 #if DEBUG
-        MainWindow.EnableHotReload();
+        MainWindow.UseStudio();
 #endif
         Host = await builder.NavigateAsync<Shell>();
         var localizer = (Uno.Extensions.Localization.ResourceLoaderStringLocalizer) Host.Services.GetRequiredService<IStringLocalizer>();

@@ -13,11 +13,11 @@ namespace UnoFileDownloader.Presentation
             DataContextChanged += MainPage_DataContextChanged;
         }
 
-        private BindableMainModel ViewModel => (BindableMainModel) DataContext;
+        private MainViewModel ViewModel => (MainViewModel) DataContext;
 
         private void MainPage_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
         {
-            if (args.NewValue is BindableMainModel model)
+            if (args.NewValue is MainViewModel model)
             {
                 model.DownloadFileInfoViewList.CollectionChanged += DownloadFileInfoViewList_CollectionChanged;
                 UpdateTaskListNoItemsTextBlock();

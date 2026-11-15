@@ -1,12 +1,14 @@
 <Project Sdk="Uno.Sdk">
   <PropertyGroup>
     <TargetFrameworks>
-      net8.0-windows10.0.19041;
-      net8.0-desktop;
+      net10.0-windows10.0.19041;
+      net10.0-desktop;
     </TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <UnoSingleProject>true</UnoSingleProject>
+    <!-- Exclude build artifacts left by the former multi-head project layout. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/bin/**;**/obj/**</DefaultItemExcludes>
 
     <!-- Display name -->
     <ApplicationTitle>UnoFileDownloader</ApplicationTitle>
