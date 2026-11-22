@@ -129,11 +129,15 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private async void RemoveButton_Click(object sender, RoutedEventArgs e)
+    private void OpenFileButton_Click(object sender, RoutedEventArgs e) => OpenTaskItem(sender, folder: false);
+
+    private void OpenFolderButton_Click(object sender, RoutedEventArgs e) => OpenTaskItem(sender, folder: true);
+
+    private void OpenTaskItem(object sender, bool folder)
     {
-        if (sender is Button { DataContext: DownloadFileInfo item } && Application.Current is App { Services: { } services })
+        if (sender is Button { DataContext: DownloadFileInfo { IsFinished: true } item })
         {
-            await services.GetRequiredService<DownloadFileListManager>().RemoveFinishedAsync(item);
+            OpenItem(item.FilePath, folder);
         }
     }
 
@@ -159,6 +163,12 @@ public sealed partial class MainPage : Page
         openFolder.Click += (_, _) => OpenItem(item.FilePath, folder: true);
         menu.Items.Add(openFile);
         menu.Items.Add(openFolder);
+        if (item.IsFinished && Application.Current is App { Services: { } services })
+        {
+            var remove = new MenuFlyoutItem { Text = resources.GetString("MainPage_RemoveFromList") };
+            remove.Click += async (_, _) => await services.GetRequiredService<DownloadFileListManager>().RemoveFinishedAsync(item);
+            menu.Items.Add(remove);
+        }
         menu.ShowAt(button);
     }
 

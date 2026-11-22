@@ -138,6 +138,11 @@
   <data name="MainPage_AboutButton.Text"><value>About</value></data>
   <data name="MainPage_OpenFile"><value>Open file</value></data>
   <data name="MainPage_OpenFolder"><value>Open containing folder</value></data>
+  <data name="MainPage_OpenFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Open file</value></data>
+  <data name="MainPage_OpenFileButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Open file</value></data>
+  <data name="MainPage_OpenFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Open containing folder</value></data>
+  <data name="MainPage_OpenFolderButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Open containing folder</value></data>
+  <data name="MainPage_RemoveFromList"><value>Remove from the list (keep file)</value></data>
   <data name="MainPage_DownloadComplete"><value>Completed</value></data>
   <data name="MainPage_DownloadFailed"><value>Download failed</value></data>
   <data name="NewTaskPage_GridTitleTextBlock.Text"><value>New download task</value></data>

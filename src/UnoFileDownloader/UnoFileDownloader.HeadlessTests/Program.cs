@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using UnoFileDownloader.Business;
@@ -162,8 +163,8 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         Assert.AreEqual(1, longName.MaxLines);
         Assert.AreEqual(TextTrimming.CharacterEllipsis, longName.TextTrimming);
         Assert.AreEqual("Getting-started-and-reference-guide.pdf", ToolTipService.GetToolTip(longName));
-        Assert.AreEqual(5, Descendants(list).OfType<Button>().Count(button => button.Name == "PauseButton" && !button.IsEnabled));
-        Assert.AreEqual(1, Descendants(list).OfType<Button>().Count(button => button.Name == "RemoveButton" && button.IsEnabled));
+        AssertTaskActions(list, firstTask, finished: false, resources);
+        AssertTaskActions(list, (DownloadFileInfo)list.Items[1], finished: true, resources);
 
         var search = (TextBox)main.FindName("SearchBox");
         InvokeButton(main, "SearchButton");
@@ -177,6 +178,18 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         InvokeButton(main, "SearchButton");
         await WaitAsync(() => search.Visibility == Visibility.Collapsed && list.Items.Count == 5);
         await CaptureAsync(root, main, "01-home", image => AssertProgressPixels(root, list, image));
+
+        var activeTrack = ProgressTracks(list).Single(track => ReferenceEquals(track.DataContext, firstTask));
+        firstTask.ProgressPercent = 100;
+        await WaitAsync(() => HasProgressWidth(activeTrack, 100));
+        AssertTaskActions(list, firstTask, finished: false, resources);
+        firstTask.IsFinished = true;
+        AssertTaskActions(list, firstTask, finished: true, resources);
+        AssertTaskActions(list, (DownloadFileInfo)list.Items[2], finished: false, resources);
+        await CaptureAsync(root, main, "04-completed-task", image => AssertProgressPixels(root, list, image));
+        Log("Verified task actions switch on completion, not at 100% progress.");
+        firstTask.ProgressPercent = 79;
+        firstTask.IsFinished = false;
 
         var layer = (FrameworkElement)main.FindName("EditorLayer");
         var newTask = (NewTaskPage)main.FindName("NewTaskEditor");
@@ -225,6 +238,34 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         await CaptureAsync(root, about, "03-about");
         Assert.IsFalse(File.Exists(Path.Combine(AppContext.BaseDirectory, "DownloadedFileList.json")));
         Log("PASS: real task list, overlay and About captured; no download command invoked.");
+    }
+
+    private static void AssertTaskActions(ListView list, DownloadFileInfo task, bool finished, ResourceLoader resources)
+    {
+        var buttons = Descendants(list).OfType<Button>().Where(button => ReferenceEquals(button.DataContext, task)).ToArray();
+        Button FindButton(string name) => buttons.Single(button => button.Name == name);
+
+        var originalVisibility = finished ? Visibility.Collapsed : Visibility.Visible;
+        Assert.AreEqual(originalVisibility, FindButton("PauseButton").Visibility, task.FileName);
+        Assert.AreEqual(originalVisibility, FindButton("RemoveButton").Visibility, task.FileName);
+        Assert.IsFalse(FindButton("PauseButton").IsEnabled, task.FileName);
+        Assert.IsFalse(FindButton("RemoveButton").IsEnabled, task.FileName);
+        Assert.AreEqual(Visibility.Visible, FindButton("TaskMoreButton").Visibility, task.FileName);
+        Assert.IsTrue(FindButton("TaskMoreButton").IsEnabled, task.FileName);
+
+        AssertOpenButton("OpenFileButton", 1, "MainPage_OpenFile");
+        AssertOpenButton("OpenFolderButton", 2, "MainPage_OpenFolder");
+
+        void AssertOpenButton(string name, int column, string resourceKey)
+        {
+            var button = FindButton(name);
+            Assert.AreEqual(column, Grid.GetColumn(button), name);
+            Assert.AreEqual(finished ? Visibility.Visible : Visibility.Collapsed, button.Visibility, name);
+            Assert.AreEqual(finished, button.IsEnabled, name);
+            var label = RequireResource(resources, resourceKey);
+            Assert.AreEqual(label, AutomationProperties.GetName(button), name);
+            Assert.AreEqual(label, ToolTipService.GetToolTip(button) as string, name);
+        }
     }
 
     private static void InvokeButton(FrameworkElement page, string name)

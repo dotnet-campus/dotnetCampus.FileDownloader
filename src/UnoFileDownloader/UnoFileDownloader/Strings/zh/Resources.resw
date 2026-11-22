@@ -166,6 +166,11 @@
   <data name="MainPage_AboutButton.Text"><value>关于</value></data>
   <data name="MainPage_OpenFile"><value>打开文件</value></data>
   <data name="MainPage_OpenFolder"><value>打开所在目录</value></data>
+  <data name="MainPage_OpenFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>打开文件</value></data>
+  <data name="MainPage_OpenFileButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>打开文件</value></data>
+  <data name="MainPage_OpenFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>打开所在目录</value></data>
+  <data name="MainPage_OpenFolderButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>打开所在目录</value></data>
+  <data name="MainPage_RemoveFromList"><value>从列表中移除（保留文件）</value></data>
   <data name="MainPage_DownloadComplete"><value>已完成</value></data>
   <data name="MainPage_DownloadFailed"><value>下载失败</value></data>
   <data name="NewTaskPage_SaveFolderTitle.Text"><value>保存位置</value></data>
