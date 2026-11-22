@@ -38,20 +38,9 @@ namespace UnoFileDownloader.Presentation
         public ObservableCollection<DownloadFileInfo> DownloadFileInfoViewList { get; } =
             new ObservableCollection<DownloadFileInfo>();
 
-        public async Task GotToNewTask()
-        {
-            await _navigator.NavigateViewModelAsync<NewTaskModel>(this);
-        }
-
         public async Task GoToAbout()
         {
             await _navigator.NavigateViewModelAsync<AboutModel>(this);
-        }
-
-        public async Task CleanDownloadList()
-        {
-            _downloadFileListManager.DownloadFileInfoList.Clear();
-            await _downloadFileListManager.SaveAsync();
         }
 
         private void UpdateDownloadFileInfoViewList()

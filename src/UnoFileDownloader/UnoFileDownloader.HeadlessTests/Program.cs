@@ -1,6 +1,10 @@
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
+using UnoFileDownloader.Business;
+using UnoFileDownloader.Business.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Windows.ApplicationModel.Resources;
@@ -20,10 +24,13 @@ namespace UnoFileDownloader.HeadlessTests;
 [DoNotParallelize]
 public class SnapshotTests
 {
-    /// <summary>Runs the real application and its registered routes on an in-process headless UI thread.</summary>
+    internal const int Width = 394;
+    internal const int Height = 476;
+
+    /// <summary>Runs the real compact UI on an in-process headless UI thread.</summary>
     [TestMethod]
     [Timeout(90000)]
-    public async Task WhenRealAppNavigatesThenThreePagesAreCapturedAsync()
+    public async Task WhenRealAppOpensNewTaskThenListRemainsUnderEditorAsync()
     {
         var results = Path.Combine(AppContext.BaseDirectory, "TestResults", "headless", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(results);
@@ -36,7 +43,7 @@ public class SnapshotTests
                 System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("zh-CN");
                 using var host = (HeadlessHost)UnoPlatformHostBuilder.Create()
                     .App(() => new SnapshotApp(results, completion, timeout.Token))
-                    .UseHeadless(options => options.WithSize(1280, 800).WithScale(1))
+                    .UseHeadless(options => options.WithSize(Width, Height).WithScale(1))
                     .Build();
                 host.Run();
             }
@@ -63,8 +70,25 @@ public class SnapshotTests
     }
 }
 
+internal sealed class SnapshotDownloads : DownloadFileListManager
+{
+    public override Task InitAsync()
+    {
+        DownloadFileInfoList.Add(new() { FileName = "project-source.zip", ProgressPercent = 72 });
+        DownloadFileInfoList.Add(new() { FileName = "desktop-wallpaper.png", IsFinished = true });
+        DownloadFileInfoList.Add(new() { FileName = "config-backup.json", ProgressPercent = 38 });
+        DownloadFileInfoList.Add(new() { FileName = "Downloader-Setup-x64.exe", ProgressPercent = 57 });
+        DownloadFileInfoList.Add(new() { FileName = "Getting-started-and-reference-guide.pdf", ProgressPercent = 22 });
+        return Task.CompletedTask;
+    }
+
+    public override Task SaveAsync() => throw new InvalidOperationException("Snapshot tasks must not be persisted.");
+}
+
 internal sealed class SnapshotApp(string results, TaskCompletionSource completion, CancellationToken token) : App
 {
+    protected override void ConfigureDownloadList(IServiceCollection services) =>
+        services.AddSingleton<DownloadFileListManager, SnapshotDownloads>();
     private void Log(string message)
     {
         var line = $"{DateTimeOffset.UtcNow:O} {message}";
@@ -117,14 +141,80 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         Log($"Resolved application name: {applicationName}");
         var emptyText = (TextBlock)main.FindName("TaskListNoItemsTextBlock");
         Assert.AreEqual(RequireResource(resources, "MainPage_TaskListNoItemsTextBlock/Text"), emptyText.Text);
-        Assert.AreEqual(Visibility.Visible, emptyText.Visibility);
-        await CaptureAsync(root, main, "01-home");
-        var navigator = main.Navigator() ?? throw new InvalidOperationException("MainPage has no navigator.");
-        await navigator.NavigateViewModelAsync<NewTaskModel>(this);
-        var newTask = await WaitForPageAsync<NewTaskPage>(root);
+        Assert.AreEqual(Visibility.Collapsed, emptyText.Visibility);
+        var list = (ListView)main.FindName("TaskList");
+        Assert.AreEqual(5, list.Items.Count);
+        await WaitAsync(() => ProgressTracks(list).Count(track => track.ActualWidth > 0) == 5);
+        var tracks = ProgressTracks(list).ToArray();
+        var expectedProgress = new[] { 72d, 100d, 38d, 57d, 22d };
+        for (var i = 0; i < tracks.Length; i++)
+        {
+            Assert.IsTrue(HasProgressWidth(tracks[i], expectedProgress[i]), $"Task {i + 1} progress width is incorrect.");
+        }
+        var firstTask = Host.Services.GetRequiredService<DownloadFileListManager>().DownloadFileInfoList[0];
+        firstTask.ProgressPercent = 0;
+        await WaitAsync(() => HasProgressWidth(tracks[0], 0));
+        firstTask.ProgressPercent = 79;
+        await WaitAsync(() => HasProgressWidth(tracks[0], 79));
+
+        var longName = Descendants(list).OfType<TextBlock>().Last(text => text.Name == "TaskFileName");
+        Assert.AreEqual(TextWrapping.NoWrap, longName.TextWrapping);
+        Assert.AreEqual(1, longName.MaxLines);
+        Assert.AreEqual(TextTrimming.CharacterEllipsis, longName.TextTrimming);
+        Assert.AreEqual("Getting-started-and-reference-guide.pdf", ToolTipService.GetToolTip(longName));
+        Assert.AreEqual(5, Descendants(list).OfType<Button>().Count(button => button.Name == "PauseButton" && !button.IsEnabled));
+        Assert.AreEqual(1, Descendants(list).OfType<Button>().Count(button => button.Name == "RemoveButton" && button.IsEnabled));
+
+        var search = (TextBox)main.FindName("SearchBox");
+        InvokeButton(main, "SearchButton");
+        await WaitAsync(() => search.Visibility == Visibility.Visible);
+        search.Text = "CONFIG";
+        await WaitAsync(() => list.Items.Count == 1);
+        Assert.AreEqual("config-backup.json", ((DownloadFileInfo)list.Items[0]).FileName);
+        search.Text = "not-in-fixture";
+        await WaitAsync(() => list.Items.Count == 0);
+        Assert.AreEqual(RequireResource(resources, "MainPage_NoSearchResults"), emptyText.Text);
+        InvokeButton(main, "SearchButton");
+        await WaitAsync(() => search.Visibility == Visibility.Collapsed && list.Items.Count == 5);
+        await CaptureAsync(root, main, "01-home", image => AssertProgressPixels(root, list, image));
+
+        var layer = (FrameworkElement)main.FindName("EditorLayer");
+        var newTask = (NewTaskPage)main.FindName("NewTaskEditor");
+        Assert.AreEqual(Visibility.Collapsed, layer.Visibility);
+        InvokeButton(main, "NewTaskButton");
+        await WaitAsync(() => layer.Visibility == Visibility.Visible && newTask.ActualWidth > 0);
+        Assert.AreEqual(5, list.Items.Count);
+        Assert.AreEqual(Visibility.Visible, list.Visibility);
+        var pointer = (FrameworkElement)newTask.FindName("EditorPointer");
+        var add = (FrameworkElement)main.FindName("NewTaskButton");
+        await WaitAsync(() => pointer.ActualWidth > 0);
+        Assert.AreEqual(CenterIn(add, root).X, CenterIn(pointer, root).X, 0.5, "The pointer should align with the add button.");
+        AssertText(newTask, "EditorTitle", "NewTaskPage_GridTitleTextBlock/Text", resources);
+        AssertText(newTask, "DownloadSourceTitle", "NewTaskPage_DownloadSourceTitle/Text", resources);
+        AssertText(newTask, "SaveFolderTitle", "NewTaskPage_SaveFolderTitle/Text", resources);
         AssertButtonText(newTask, "DownloadButton", "NewTaskPage_DownloadButton/Content", resources);
         AssertButtonText(newTask, "CancelButton", "NewTaskPage_CancelButton/Content", resources);
+        var create = (Button)newTask.FindName("DownloadButton");
+        var address = (TextBox)newTask.FindName("DownloadSourceTextBox");
+        var folder = (TextBox)newTask.FindName("SaveFolderTextBox");
+        var defaultFolder = folder.Text;
+        Assert.IsTrue(Path.IsPathFullyQualified(defaultFolder));
+        Assert.IsTrue(((Button)newTask.FindName("BrowseButton")).IsEnabled);
+        Assert.IsFalse(create.IsEnabled);
+        address.Text = "ftp://example.invalid/not-supported.zip";
+        Assert.IsFalse(create.IsEnabled);
+        address.Text = "https://example.invalid/download.zip";
+        await WaitAsync(() => create.IsEnabled);
+        folder.Text = string.Empty;
+        await WaitAsync(() => !create.IsEnabled);
+        folder.Text = defaultFolder;
+        await WaitAsync(() => create.IsEnabled);
         await CaptureAsync(root, newTask, "02-new-task");
+        InvokeButton(newTask, "CancelButton");
+        await WaitAsync(() => layer.Visibility == Visibility.Collapsed);
+        Assert.AreEqual(5, list.Items.Count);
+
+        var navigator = main.Navigator() ?? throw new InvalidOperationException("MainPage has no navigator.");
         await navigator.NavigateViewModelAsync<AboutModel>(this);
         var about = await WaitForPageAsync<AboutPage>(root);
         AssertButtonText(about, "CloseButton", "AboutPage_CloseButton/Content", resources);
@@ -134,8 +224,17 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         Log($"Application assembly version: {typeof(App).Assembly.GetName().Version}");
         await CaptureAsync(root, about, "03-about");
         Assert.IsFalse(File.Exists(Path.Combine(AppContext.BaseDirectory, "DownloadedFileList.json")));
-        Log("PASS: three real pages captured; no download command invoked.");
+        Log("PASS: real task list, overlay and About captured; no download command invoked.");
     }
+
+    private static void InvokeButton(FrameworkElement page, string name)
+    {
+        var button = (Button)page.FindName(name);
+        ((IInvokeProvider)new ButtonAutomationPeer(button)).Invoke();
+    }
+
+    private static void AssertText(FrameworkElement page, string name, string key, ResourceLoader resources) =>
+        Assert.AreEqual(RequireResource(resources, key), ((TextBlock)page.FindName(name)).Text);
 
     private static string RequireResource(ResourceLoader resources, string key)
     {
@@ -188,7 +287,38 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         }
     }
 
-    private async Task CaptureAsync(FrameworkElement root, FrameworkElement page, string name)
+    private static IEnumerable<Grid> ProgressTracks(ListView list) =>
+        Descendants(list).OfType<Grid>().Where(grid => grid.Name == "TaskProgress");
+
+    private static bool HasProgressWidth(Grid track, double percent) => track.ActualWidth > 0 &&
+        Math.Abs(((Border)track.Children[0]).ActualWidth - track.ActualWidth * percent / 100) <= 1;
+
+    private static Windows.Foundation.Point CenterIn(FrameworkElement element, FrameworkElement root) =>
+        element.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(element.ActualWidth / 2, element.ActualHeight / 2));
+
+    private static void AssertProgressPixels(FrameworkElement root, ListView list, SKBitmap image)
+    {
+        var tracks = ProgressTracks(list).ToArray();
+        Assert.AreEqual(5, tracks.Length);
+        foreach (var track in tracks)
+        {
+            var fill = (Border)track.Children[0];
+            var fillPoint = CenterIn(fill, root);
+            var pixel = image.GetPixel((int)fillPoint.X, (int)fillPoint.Y);
+            Assert.IsTrue(pixel.Red >= 220 && pixel.Green >= 130 && pixel.Red - pixel.Green >= 45,
+                $"Expected bright pink progress in {track.DataContext}: {pixel}.");
+            if (track.ActualWidth - fill.ActualWidth > 8)
+            {
+                var remainingPoint = track.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(
+                    (track.ActualWidth + fill.ActualWidth) / 2, track.ActualHeight / 2));
+                var remaining = image.GetPixel((int)remainingPoint.X, (int)remainingPoint.Y);
+                Assert.IsTrue(remaining.Red < 160 && Math.Abs(remaining.Red - remaining.Green) < 30,
+                    $"Expected a muted track after the pink fill: {remaining}.");
+            }
+        }
+    }
+
+    private async Task CaptureAsync(FrameworkElement root, FrameworkElement page, string name, Action<SKBitmap>? verify = null)
     {
         await Task.Delay(700, token);
         var previous = (Width: 0d, Height: 0d);
@@ -205,12 +335,13 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         await bitmap.RenderAsync(root);
         token.ThrowIfCancellationRequested();
         var pixels = (await bitmap.GetPixelsAsync()).ToArray();
-        Assert.AreEqual(1280, bitmap.PixelWidth);
-        Assert.AreEqual(800, bitmap.PixelHeight);
-        Assert.AreEqual(1280 * 800 * 4, pixels.Length);
+        Assert.AreEqual(SnapshotTests.Width, bitmap.PixelWidth);
+        Assert.AreEqual(SnapshotTests.Height, bitmap.PixelHeight);
+        Assert.AreEqual(SnapshotTests.Width * SnapshotTests.Height * 4, pixels.Length);
         Assert.IsTrue(pixels.Where((_, index) => index % 4 == 3).Any(alpha => alpha != 0), "Transparent snapshot.");
         using var image = new SKBitmap(new SKImageInfo(bitmap.PixelWidth, bitmap.PixelHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
         System.Runtime.InteropServices.Marshal.Copy(pixels, 0, image.GetPixels(), pixels.Length);
+        verify?.Invoke(image);
         using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
         var path = Path.Combine(results, name + ".png");
         using (var stream = File.Create(path))

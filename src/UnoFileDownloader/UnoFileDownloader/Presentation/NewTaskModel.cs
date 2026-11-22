@@ -1,165 +1,187 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 using dotnetCampus.FileDownloader;
 using UnoFileDownloader.Business;
 using UnoFileDownloader.Business.Models;
 using UnoFileDownloader.Utils;
 
-namespace UnoFileDownloader.Presentation
+namespace UnoFileDownloader.Presentation;
+
+internal sealed class NewTaskModel(
+    DownloadFileListManager downloads,
+    ILogger<SegmentFileDownloader> logger)
 {
-    public partial record NewTaskModel(INavigator Navigator, DownloadFileListManager DownloadFileListManager,
-        ILogger<SegmentFileDownloader> Logger)
+    private readonly HashSet<string> _activePaths = new(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    private readonly ISharedArrayPool _sharedArrayPool = new FileDownloaderSharedArrayPool();
+
+    internal static string DefaultFolder
     {
-        public string? DownloadSource { set; get; }
-
-#if DEBUG
-            = "http://127.0.0.1:56611/FileDownloader.exe";
-#endif
-
-        public string? FileName { set; get; }
-
-        public async Task StartDownloadAsync()
+        get
         {
-            if (string.IsNullOrEmpty(DownloadSource))
-            {
-                return;
-            }
-
-            var filePath = FileName;
-
-            if (string.IsNullOrEmpty(filePath))
-            {
-                filePath = Path.GetFileName(DownloadSource);
-            }
-
-            if (!Path.IsPathFullyQualified(filePath))
-            {
-                var downloadFolder = GetDownloadsWellKnownFolder();
-                if (!string.IsNullOrEmpty(downloadFolder))
-                {
-                    filePath = Path.Join(downloadFolder, filePath);
-                }
-            }
-
-            filePath = Path.GetFullPath(filePath);
-
-            var downloadFileInfo = new DownloadFileInfo()
-            {
-                AddedTime = DateTime.Now.ToString(format: null),
-                DownloadUrl = DownloadSource,
-                FileName = Path.GetFileName(filePath),
-                FilePath = filePath,
-            };
-            await DownloadFileListManager.AddDownloadFileAsync(downloadFileInfo);
-
-            // 后台慢慢下载
-            _ = Task.Run(async () =>
-            {
-                // 用于让界面切换到下载列表
-                await Task.Delay(TimeSpan.FromMilliseconds(100));
-
-                using var progress = new FileDownloadSpeedProgress();
-                progress.ProgressChanged += (sender, downloadProgress) =>
-                {
-                    downloadFileInfo.DownloadSpeed = downloadProgress.DownloadSpeed;
-                    downloadFileInfo.FileSize = downloadProgress.FileSize;
-                    downloadFileInfo.DownloadProcess = downloadProgress.DownloadProcess;
-                };
-                // 断点续传文件
-                var breakPointResumptionTransmissionRecordFile = filePath + ".dat";
-                using var httpClient = new HttpClient();
-                var segmentFileDownloader = new SegmentFileDownloaderByHttpClient(DownloadSource,
-                    new FileInfo(filePath), httpClient, Logger, progress,
-                    sharedArrayPool: SharedArrayPool, bufferLength: FileDownloaderSharedArrayPool.BufferLength,
-                    breakpointResumptionTransmissionRecordFile: new FileInfo(
-                        breakPointResumptionTransmissionRecordFile));
-
-                bool success = false;
-                try
-                {
-                    await segmentFileDownloader.DownloadFileAsync();
-                    success = true;
-                }
-                catch (Exception e)
-                {
-                    Debug.WriteLine(e);
-                    Debugger.Launch();
-                    Debugger.Break();
-                }
-
-                // 下载完成逻辑
-                progress.Stop();
-
-                if (success)
-                {
-                    downloadFileInfo.DownloadSpeed = "";
-                    downloadFileInfo.DownloadProcess = "完成";
-                }
-                else
-                {
-                    downloadFileInfo.DownloadSpeed = "";
-                    downloadFileInfo.DownloadProcess = "失败";
-                }
-
-                downloadFileInfo.IsFinished = success;
-
-                // 完成之后，保存列表信息一下
-                await DownloadFileListManager.SaveAsync();
-            });
-
-            // 似乎 NavigateViewModelAsync 跳转不回去，不知道为什么
-            // await Navigator.NavigateViewModelAsync<MainModel>(this)
-            var response = await Navigator.NavigateBackAsync(this);
-            GC.KeepAlive(response);
-        }
-
-        public async Task CloseNewTask()
-        {
-            var response = await Navigator.NavigateBackAsync(this);
-            if (response is null)
-            {
-                response = await Navigator.NavigateViewModelAsync<MainModel>(this);
-            }
-        }
-
-        private ISharedArrayPool SharedArrayPool { get; } = new FileDownloaderSharedArrayPool();
-
-        /// <summary>
-        /// Copy from https://github.com/AvaloniaUI/Avalonia/blob/0bf3ffc05b4ba6ad59de501099f9d9ba39cbd944/src/Avalonia.Base/Platform/Storage/FileIO/BclStorageProvider.cs#L102
-        /// </summary>
-        /// <returns></returns>
-        private static string? GetDownloadsWellKnownFolder()
-        {
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (OperatingSystem.IsWindows())
             {
-                return Environment.OSVersion.Version.Major < 6 ? null :
-                    SHGetKnownFolderPath(s_folderDownloads, 0, IntPtr.Zero);
-            }
-
-            if (OperatingSystem.IsLinux())
-            {
-                var envDir = Environment.GetEnvironmentVariable("XDG_DOWNLOAD_DIR");
-                if (envDir != null && Directory.Exists(envDir))
+                var id = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+                const uint dontVerify = 0x4000;
+                var result = SHGetKnownFolderPath(in id, dontVerify, IntPtr.Zero, out var path);
+                try
                 {
-                    return envDir;
+                    if (result == 0 && System.Runtime.InteropServices.Marshal.PtrToStringUni(path) is { Length: > 0 } downloads)
+                    {
+                        return downloads;
+                    }
+                }
+                finally
+                {
+                    System.Runtime.InteropServices.Marshal.FreeCoTaskMem(path);
                 }
             }
-
-            if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+            else if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("XDG_DOWNLOAD_DIR") is { } directory
+                     && Path.IsPathFullyQualified(directory))
             {
-                return "~/Downloads";
+                return directory;
             }
+            return Path.Combine(profile, "Downloads");
+        }
+    }
 
-            return null;
+    [System.Runtime.InteropServices.DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern int SHGetKnownFolderPath(in Guid id, uint flags, IntPtr token, out IntPtr path);
+
+    internal static bool TryGetHttpUri(string source, out Uri uri)
+    {
+        if (Uri.TryCreate(source.Trim(), UriKind.Absolute, out var result)
+            && result.Scheme is "http" or "https" && !string.IsNullOrEmpty(result.Host))
+        {
+            uri = result;
+            return true;
+        }
+        uri = null!;
+        return false;
+    }
+
+    internal async Task<string?> StartDownloadAsync(string source, string saveFolder)
+    {
+        if (!TryGetHttpUri(source, out var uri))
+        {
+            return "NewTaskPage_InvalidAddress";
         }
 
-        private static readonly Guid s_folderDownloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, PreserveSig = false)]
-        private static extern string SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, int flags, IntPtr token);
+        var fileName = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
+        if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or ".." || fileName.EndsWith('.') || fileName.EndsWith(' ')
+            || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || fileName.Contains('/') || fileName.Contains('\\'))
+        {
+            return "NewTaskPage_InvalidAddress";
+        }
+
+        saveFolder = saveFolder.Trim();
+        if (!Path.IsPathFullyQualified(saveFolder))
+        {
+            return "NewTaskPage_InvalidFolder";
+        }
+
+        string filePath;
+        try
+        {
+            filePath = Path.GetFullPath(Path.Combine(saveFolder, fileName));
+            Directory.CreateDirectory(saveFolder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            logger.LogWarning(exception, "Could not use download folder {Folder}", saveFolder);
+            return "NewTaskPage_InvalidFolder";
+        }
+
+        var existing = downloads.DownloadFileInfoList.FirstOrDefault(item => _activePaths.Comparer.Equals(item.FilePath, filePath));
+        if (_activePaths.Contains(filePath) || (existing is not null && (existing.IsFinished || existing.DownloadUrl != uri.AbsoluteUri))
+            || ((File.Exists(filePath) || File.Exists(filePath + ".dat")) && existing is null))
+        {
+            return "NewTaskPage_ExistingFile";
+        }
+
+        _activePaths.Add(filePath);
+        var item = existing ?? new DownloadFileInfo
+        {
+            AddedTime = DateTime.Now.ToString(format: null),
+            DownloadUrl = uri.AbsoluteUri,
+            FileName = fileName,
+            FilePath = filePath,
+        };
+        try
+        {
+            if (existing is null)
+            {
+                await downloads.AddDownloadFileAsync(item);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _activePaths.Remove(filePath);
+            downloads.DownloadFileInfoList.Remove(item);
+            logger.LogWarning(exception, "Could not save download task for {FilePath}", filePath);
+            return "NewTaskPage_SaveFailed";
+        }
+
+        _ = DownloadAsync(item);
+        return null;
+    }
+
+    private async Task DownloadAsync(DownloadFileInfo item)
+    {
+        var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        using var progress = new FileDownloadSpeedProgress();
+        var receivedProgress = false;
+        progress.ProgressChanged += (_, update) =>
+        {
+            receivedProgress = true;
+            var total = update.DownloadProgress.FileLength;
+            var percent = total > 0 ? 100d * update.DownloadProgress.DownloadedLength / total : 0;
+            dispatcher.TryEnqueue(() =>
+            {
+                if (!_activePaths.Contains(item.FilePath))
+                {
+                    return;
+                }
+                item.DownloadSpeed = update.DownloadSpeed;
+                item.FileSize = update.FileSize;
+                item.DownloadProcess = update.DownloadProcess;
+                item.ProgressPercent = percent;
+            });
+        };
+
+        var resources = Windows.ApplicationModel.Resources.ResourceLoader.GetForCurrentView();
+        try
+        {
+            await Task.Run(async () =>
+            {
+                using var client = new HttpClient();
+                var downloader = new SegmentFileDownloaderByHttpClient(item.DownloadUrl,
+                    new FileInfo(item.FilePath), client, logger, progress,
+                    sharedArrayPool: _sharedArrayPool, bufferLength: FileDownloaderSharedArrayPool.BufferLength,
+                    breakpointResumptionTransmissionRecordFile: new FileInfo(item.FilePath + ".dat"));
+                await downloader.DownloadFileAsync();
+            });
+            // The downloader can return without reporting progress when the server does not provide a usable length.
+            item.IsFinished = receivedProgress && File.Exists(item.FilePath);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException
+                                          or OperationCanceledException or ArgumentException or InvalidOperationException or AggregateException)
+        {
+            logger.LogWarning(exception, "Download failed for {FilePath}", item.FilePath);
+        }
+        finally
+        {
+            progress.Stop();
+            _activePaths.Remove(item.FilePath);
+            item.DownloadSpeed = string.Empty;
+            item.DownloadProcess = resources.GetString(item.IsFinished ? "MainPage_DownloadComplete" : "MainPage_DownloadFailed") ?? string.Empty;
+            try
+            {
+                await downloads.SaveAsync();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Could not save download status for {FilePath}", item.FilePath);
+            }
+        }
     }
 }

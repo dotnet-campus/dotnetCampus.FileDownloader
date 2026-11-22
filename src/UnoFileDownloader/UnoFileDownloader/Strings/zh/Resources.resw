@@ -142,7 +142,7 @@
     <value>取消</value>
   </data>
   <data name="NewTaskPage_DownloadButton.Content" xml:space="preserve">
-    <value>开始下载</value>
+    <value>新建</value>
   </data>
   <data name="NewTaskPage_DownloadSourceTextBox.PlaceholderText" xml:space="preserve">
     <value>请在此输入下载 URL 地址</value>
@@ -153,4 +153,28 @@
   <data name="NewTaskPage_GridTitleTextBlock.Text" xml:space="preserve">
     <value>新建下载任务</value>
   </data>
+  <data name="MainPage_NewTaskButton.AutomationProperties.Name"><value>新建下载任务</value></data>
+  <data name="MainPage_SearchButton.AutomationProperties.Name"><value>搜索</value></data>
+  <data name="MainPage_SearchButton.ToolTipService.ToolTip"><value>搜索</value></data>
+  <data name="MainPage_NoSearchResults"><value>没有匹配的下载任务</value></data>
+  <data name="MainPage_PauseButton.AutomationProperties.Name"><value>暂停（尚不可用）</value></data>
+  <data name="MainPage_RemoveButton.AutomationProperties.Name"><value>移除已完成任务</value></data>
+  <data name="MainPage_RemoveButton.ToolTipService.ToolTip"><value>从列表中移除（保留文件）</value></data>
+  <data name="MainPage_MoreButton.AutomationProperties.Name"><value>更多任务操作</value></data>
+  <data name="MainPage_MenuButton.AutomationProperties.Name"><value>应用菜单</value></data>
+  <data name="MainPage_ClearListButton.Text"><value>清除已完成任务</value></data>
+  <data name="MainPage_AboutButton.Text"><value>关于</value></data>
+  <data name="MainPage_OpenFile"><value>打开文件</value></data>
+  <data name="MainPage_OpenFolder"><value>打开所在目录</value></data>
+  <data name="MainPage_DownloadComplete"><value>已完成</value></data>
+  <data name="MainPage_DownloadFailed"><value>下载失败</value></data>
+  <data name="NewTaskPage_SaveFolderTitle.Text"><value>保存位置</value></data>
+  <data name="NewTaskPage_SaveFolderTextBox.PlaceholderText"><value>输入或选择保存目录</value></data>
+  <data name="NewTaskPage_BrowseButton.AutomationProperties.Name"><value>选择保存目录</value></data>
+  <data name="NewTaskPage_BrowseButton.ToolTipService.ToolTip"><value>选择保存目录</value></data>
+  <data name="NewTaskPage_InvalidAddress"><value>请输入包含有效文件名的 HTTP 或 HTTPS 下载地址。</value></data>
+  <data name="NewTaskPage_InvalidFolder"><value>请输入可用的绝对目录路径。</value></data>
+  <data name="NewTaskPage_ExistingFile"><value>同名文件或任务已存在，请选择其他保存位置。</value></data>
+  <data name="NewTaskPage_SaveFailed"><value>无法保存下载任务，请检查应用的存储权限。</value></data>
+  <data name="NewTaskPage_PickerUnavailable"><value>无法打开目录选择器。请手动输入保存目录。</value></data>
 </root>
