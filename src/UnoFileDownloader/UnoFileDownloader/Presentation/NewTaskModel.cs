@@ -59,36 +59,49 @@ internal sealed class NewTaskModel(
         return false;
     }
 
-    internal async Task<string?> StartDownloadAsync(string source, string saveFolder)
+    internal static string? GuessFileName(string source)
+    {
+        if (!TryGetHttpUri(source, out var uri))
+        {
+            return null;
+        }
+
+        var fileName = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
+        return IsValidFileName(fileName) ? fileName : null;
+    }
+
+    private static bool IsValidFileName(string fileName) =>
+        !string.IsNullOrWhiteSpace(fileName) && !fileName.EndsWith('.') && !fileName.EndsWith(' ')
+        && fileName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !fileName.Contains('/') && !fileName.Contains('\\');
+
+    internal async Task<string?> StartDownloadAsync(string source, string savePath)
     {
         if (!TryGetHttpUri(source, out var uri))
         {
             return "NewTaskPage_InvalidAddress";
         }
 
-        var fileName = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
-        if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or ".." || fileName.EndsWith('.') || fileName.EndsWith(' ')
-            || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || fileName.Contains('/') || fileName.Contains('\\'))
+        savePath = savePath.Trim();
+        var fileName = Path.GetFileName(savePath);
+        if (!Path.IsPathFullyQualified(savePath) || !IsValidFileName(fileName))
         {
-            return "NewTaskPage_InvalidAddress";
-        }
-
-        saveFolder = saveFolder.Trim();
-        if (!Path.IsPathFullyQualified(saveFolder))
-        {
-            return "NewTaskPage_InvalidFolder";
+            return "NewTaskPage_InvalidSavePath";
         }
 
         string filePath;
         try
         {
-            filePath = Path.GetFullPath(Path.Combine(saveFolder, fileName));
+            filePath = Path.GetFullPath(savePath);
+            if (Directory.Exists(filePath) || Path.GetDirectoryName(filePath) is not { } saveFolder)
+            {
+                return "NewTaskPage_InvalidSavePath";
+            }
             Directory.CreateDirectory(saveFolder);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            logger.LogWarning(exception, "Could not use download folder {Folder}", saveFolder);
-            return "NewTaskPage_InvalidFolder";
+            logger.LogWarning(exception, "Could not use download path {Path}", savePath);
+            return "NewTaskPage_InvalidSavePath";
         }
 
         var existing = downloads.DownloadFileInfoList.FirstOrDefault(item => _activePaths.Comparer.Equals(item.FilePath, filePath));

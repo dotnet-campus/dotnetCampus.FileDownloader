@@ -17,14 +17,14 @@
           <TextBlock x:Name="DownloadSourceTitle" x:Uid="NewTaskPage_DownloadSourceTitle" FontSize="12" Foreground="#D9D4DE" />
           <TextBox x:Name="DownloadSourceTextBox" x:Uid="NewTaskPage_DownloadSourceTextBox" Background="#252732"
                    Foreground="#FFF6FC" BorderBrush="#555767" CornerRadius="5" FontSize="12"
-                   AutomationProperties.LabeledBy="{Binding ElementName=DownloadSourceTitle}" TextChanged="Input_TextChanged" />
+                   AutomationProperties.LabeledBy="{Binding ElementName=DownloadSourceTitle}" TextChanged="DownloadSource_TextChanged" />
           <TextBlock x:Name="SaveFolderTitle" x:Uid="NewTaskPage_SaveFolderTitle" FontSize="12" Foreground="#D9D4DE" />
           <Grid ColumnSpacing="5">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="38" />
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="SaveFolderTextBox" x:Uid="NewTaskPage_SaveFolderTextBox" Background="#252732"
+            <TextBox x:Name="SavePathTextBox" x:Uid="NewTaskPage_SavePathTextBox" Background="#252732"
                      Foreground="#FFF6FC" BorderBrush="#555767" CornerRadius="5" FontSize="12"
                      AutomationProperties.LabeledBy="{Binding ElementName=SaveFolderTitle}" TextChanged="Input_TextChanged" />
             <Button x:Name="BrowseButton" x:Uid="NewTaskPage_BrowseButton" Grid.Column="1" Padding="0"

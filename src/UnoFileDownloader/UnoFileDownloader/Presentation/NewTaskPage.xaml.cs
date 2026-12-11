@@ -10,6 +10,8 @@ public sealed partial class NewTaskPage : UserControl
 {
     private NewTaskModel? _model;
     private bool _pickingFolder;
+    private string _saveFolder = string.Empty;
+    private string _suggestedPath = string.Empty;
 
     public NewTaskPage()
     {
@@ -24,12 +26,29 @@ public sealed partial class NewTaskPage : UserControl
     {
         _model = model;
         DownloadSourceTextBox.Text = string.Empty;
-        SaveFolderTextBox.Text = NewTaskModel.DefaultFolder;
+        _saveFolder = NewTaskModel.DefaultFolder;
+        UpdateSuggestedPath();
         HideError();
         UpdateButtons();
     }
 
     internal void FocusAddress() => DownloadSourceTextBox.Focus(FocusState.Programmatic);
+
+    private void DownloadSource_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_model is not null && SavePathTextBox.Text == _suggestedPath)
+        {
+            UpdateSuggestedPath();
+        }
+        Input_TextChanged(sender, e);
+    }
+
+    private void UpdateSuggestedPath()
+    {
+        var name = NewTaskModel.GuessFileName(DownloadSourceTextBox.Text);
+        _suggestedPath = name is null ? _saveFolder : Path.Combine(_saveFolder, name);
+        SavePathTextBox.Text = _suggestedPath;
+    }
 
     private void Input_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -53,11 +72,13 @@ public sealed partial class NewTaskPage : UserControl
         }
         DownloadButton.IsEnabled = _model is not null && !IsBusy && !_pickingFolder
             && NewTaskModel.TryGetHttpUri(DownloadSourceTextBox.Text, out _)
-            && !string.IsNullOrWhiteSpace(SaveFolderTextBox.Text);
+            && Path.IsPathFullyQualified(SavePathTextBox.Text.Trim())
+            && !Path.EndsInDirectorySeparator(SavePathTextBox.Text.Trim())
+            && SavePathTextBox.Text.Trim() != _saveFolder;
         BrowseButton.IsEnabled = !IsBusy && !_pickingFolder;
         CancelButton.IsEnabled = !IsBusy && !_pickingFolder;
         DownloadSourceTextBox.IsEnabled = !IsBusy;
-        SaveFolderTextBox.IsEnabled = !IsBusy;
+        SavePathTextBox.IsEnabled = !IsBusy;
     }
 
     private void ShowError(string resourceKey)
@@ -83,7 +104,16 @@ public sealed partial class NewTaskPage : UserControl
             var folder = await picker.PickSingleFolderAsync();
             if (folder is not null)
             {
-                SaveFolderTextBox.Text = folder.Path;
+                var path = SavePathTextBox.Text.Trim();
+                var customName = path != _suggestedPath && path != _saveFolder
+                    ? Path.GetFileName(path)
+                    : string.Empty;
+                _saveFolder = folder.Path;
+                UpdateSuggestedPath();
+                if (!string.IsNullOrWhiteSpace(customName))
+                {
+                    SavePathTextBox.Text = Path.Combine(_saveFolder, customName);
+                }
             }
         }
         catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or UnauthorizedAccessException
@@ -110,7 +140,7 @@ public sealed partial class NewTaskPage : UserControl
         string? error;
         try
         {
-            error = await _model.StartDownloadAsync(DownloadSourceTextBox.Text, SaveFolderTextBox.Text);
+            error = await _model.StartDownloadAsync(DownloadSourceTextBox.Text, SavePathTextBox.Text);
         }
         finally
         {

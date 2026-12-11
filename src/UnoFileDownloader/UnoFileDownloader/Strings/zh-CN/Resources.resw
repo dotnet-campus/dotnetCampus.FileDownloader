@@ -174,12 +174,12 @@
   <data name="MainPage_DownloadComplete"><value>已完成</value></data>
   <data name="MainPage_DownloadFailed"><value>下载失败</value></data>
   <data name="NewTaskPage_SaveFolderTitle.Text"><value>保存位置</value></data>
-  <data name="NewTaskPage_SaveFolderTextBox.PlaceholderText"><value>输入或选择保存目录</value></data>
+  <data name="NewTaskPage_SavePathTextBox.PlaceholderText"><value>输入文件保存路径</value></data>
   <data name="NewTaskPage_BrowseButton.AutomationProperties.Name"><value>选择保存目录</value></data>
   <data name="NewTaskPage_BrowseButton.ToolTipService.ToolTip"><value>选择保存目录</value></data>
-  <data name="NewTaskPage_InvalidAddress"><value>请输入包含有效文件名的 HTTP 或 HTTPS 下载地址。</value></data>
-  <data name="NewTaskPage_InvalidFolder"><value>请输入可用的绝对目录路径。</value></data>
-  <data name="NewTaskPage_ExistingFile"><value>同名文件或任务已存在，请选择其他保存位置。</value></data>
+  <data name="NewTaskPage_InvalidAddress"><value>请输入有效的 HTTP 或 HTTPS 下载地址。</value></data>
+  <data name="NewTaskPage_InvalidSavePath"><value>请输入包含有效文件名的绝对路径。</value></data>
+  <data name="NewTaskPage_ExistingFile"><value>同名文件或任务已存在，请更改文件名或保存目录。</value></data>
   <data name="NewTaskPage_SaveFailed"><value>无法保存下载任务，请检查应用的存储权限。</value></data>
-  <data name="NewTaskPage_PickerUnavailable"><value>无法打开目录选择器。请手动输入保存目录。</value></data>
+  <data name="NewTaskPage_PickerUnavailable"><value>无法打开目录选择器。请手动输入文件保存路径。</value></data>
 </root>

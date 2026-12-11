@@ -158,6 +158,13 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         firstTask.ProgressPercent = 79;
         await WaitAsync(() => HasProgressWidth(tracks[0], 79));
 
+        var speed = Descendants(list).OfType<TextBlock>().Single(text => text.Name == "TaskSpeed" && ReferenceEquals(text.DataContext, firstTask));
+        var status = Descendants(list).OfType<TextBlock>().Single(text => text.Name == "TaskStatus" && ReferenceEquals(text.DataContext, firstTask));
+        firstTask.DownloadSpeed = "4.44MB/s";
+        firstTask.DownloadProcess = "98.03MB/227.95MB";
+        await WaitAsync(() => speed.Text == "4.44MB/s" && status.Text == "98.03MB/227.95MB");
+        Assert.IsTrue(CenterIn(tracks[0], root).X < CenterIn(speed, root).X && CenterIn(speed, root).X < CenterIn(status, root).X);
+
         var longName = Descendants(list).OfType<TextBlock>().Last(text => text.Name == "TaskFileName");
         Assert.AreEqual(TextWrapping.NoWrap, longName.TextWrapping);
         Assert.AreEqual(1, longName.MaxLines);
@@ -178,6 +185,18 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         InvokeButton(main, "SearchButton");
         await WaitAsync(() => search.Visibility == Visibility.Collapsed && list.Items.Count == 5);
         await CaptureAsync(root, main, "01-home", image => AssertProgressPixels(root, list, image));
+
+        var more = Descendants(list).OfType<Button>().Single(button => button.Name == "TaskMoreButton" && ReferenceEquals(button.DataContext, firstTask));
+        ((IInvokeProvider)new ButtonAutomationPeer(more)).Invoke();
+        await WaitAsync(() => VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot)
+            .Any(popup => popup.Child is MenuFlyoutPresenter));
+        var popup = VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot).Single(popup => popup.Child is MenuFlyoutPresenter);
+        var presenter = (MenuFlyoutPresenter)popup.Child;
+        var openFolder = presenter.Items.OfType<MenuFlyoutItem>().Single();
+        Assert.AreEqual(RequireResource(resources, "MainPage_OpenFolder"), openFolder.Text);
+        Assert.IsTrue(((SolidColorBrush)openFolder.Foreground).Color.R > 220);
+        Assert.IsTrue(((SolidColorBrush)presenter.Background).Color.R < 60);
+        popup.IsOpen = false;
 
         var activeTrack = ProgressTracks(list).Single(track => ReferenceEquals(track.DataContext, firstTask));
         firstTask.ProgressPercent = 100;
@@ -209,19 +228,28 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         AssertButtonText(newTask, "CancelButton", "NewTaskPage_CancelButton/Content", resources);
         var create = (Button)newTask.FindName("DownloadButton");
         var address = (TextBox)newTask.FindName("DownloadSourceTextBox");
-        var folder = (TextBox)newTask.FindName("SaveFolderTextBox");
-        var defaultFolder = folder.Text;
+        var savePath = (TextBox)newTask.FindName("SavePathTextBox");
+        var defaultFolder = savePath.Text;
         Assert.IsTrue(Path.IsPathFullyQualified(defaultFolder));
         Assert.IsTrue(((Button)newTask.FindName("BrowseButton")).IsEnabled);
         Assert.IsFalse(create.IsEnabled);
         address.Text = "ftp://example.invalid/not-supported.zip";
         Assert.IsFalse(create.IsEnabled);
-        address.Text = "https://example.invalid/download.zip";
+        address.Text = "https://example.invalid/download%2Funsafe.zip";
+        Assert.AreEqual(defaultFolder, savePath.Text);
+        Assert.IsFalse(create.IsEnabled);
+        address.Text = "https://example.invalid/build/download%20file.zip?token=123#fragment";
         await WaitAsync(() => create.IsEnabled);
-        folder.Text = string.Empty;
+        Assert.AreEqual(Path.Combine(defaultFolder, "download file.zip"), savePath.Text);
+        address.Text = "https://example.invalid/replacement.zip";
+        await WaitAsync(() => savePath.Text == Path.Combine(defaultFolder, "replacement.zip"));
+        savePath.Text = string.Empty;
         await WaitAsync(() => !create.IsEnabled);
-        folder.Text = defaultFolder;
+        var customPath = Path.Combine(defaultFolder, "custom.zip");
+        savePath.Text = customPath;
         await WaitAsync(() => create.IsEnabled);
+        address.Text = "https://example.invalid/another.zip";
+        Assert.AreEqual(customPath, savePath.Text);
         await CaptureAsync(root, newTask, "02-new-task");
         InvokeButton(newTask, "CancelButton");
         await WaitAsync(() => layer.Visibility == Visibility.Collapsed);

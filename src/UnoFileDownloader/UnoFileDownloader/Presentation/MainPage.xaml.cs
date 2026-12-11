@@ -149,23 +149,20 @@ public sealed partial class MainPage : Page
         }
 
         var resources = ResourceLoader.GetForCurrentView();
-        var menu = new MenuFlyout();
-        var status = string.Join(" · ", new[] { item.DownloadProcess, item.DownloadSpeed, item.FileSize, item.AddedTime }
-            .Where(value => !string.IsNullOrWhiteSpace(value)));
-        if (!string.IsNullOrEmpty(status))
+        var menu = new MenuFlyout { MenuFlyoutPresenterStyle = (Style)Resources["DownloadsMenuPresenter"] };
+        var itemStyle = (Style)Resources["DownloadsMenuItem"];
+        if (item.IsFinished)
         {
-            menu.Items.Add(new MenuFlyoutItem { Text = status, IsEnabled = false });
-            menu.Items.Add(new MenuFlyoutSeparator());
+            var openFile = new MenuFlyoutItem { Text = resources.GetString("MainPage_OpenFile"), Style = itemStyle };
+            openFile.Click += (_, _) => OpenItem(item.FilePath, folder: false);
+            menu.Items.Add(openFile);
         }
-        var openFile = new MenuFlyoutItem { Text = resources.GetString("MainPage_OpenFile"), IsEnabled = item.IsFinished };
-        openFile.Click += (_, _) => OpenItem(item.FilePath, folder: false);
-        var openFolder = new MenuFlyoutItem { Text = resources.GetString("MainPage_OpenFolder"), IsEnabled = item.IsFinished };
+        var openFolder = new MenuFlyoutItem { Text = resources.GetString("MainPage_OpenFolder"), Style = itemStyle };
         openFolder.Click += (_, _) => OpenItem(item.FilePath, folder: true);
-        menu.Items.Add(openFile);
         menu.Items.Add(openFolder);
         if (item.IsFinished && Application.Current is App { Services: { } services })
         {
-            var remove = new MenuFlyoutItem { Text = resources.GetString("MainPage_RemoveFromList") };
+            var remove = new MenuFlyoutItem { Text = resources.GetString("MainPage_RemoveFromList"), Style = itemStyle };
             remove.Click += async (_, _) => await services.GetRequiredService<DownloadFileListManager>().RemoveFinishedAsync(item);
             menu.Items.Add(remove);
         }

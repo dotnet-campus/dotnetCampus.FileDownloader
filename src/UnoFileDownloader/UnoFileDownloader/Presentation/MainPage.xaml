@@ -4,7 +4,7 @@
       xmlns:local="using:UnoFileDownloader.Presentation"
       xmlns:models="using:UnoFileDownloader.Business.Models"
       xmlns:converters="using:UnoFileDownloader.Presentation.Converters"
-      NavigationCacheMode="Required">
+      NavigationCacheMode="Required" RequestedTheme="Dark">
   <Page.Resources>
     <LinearGradientBrush x:Key="DownloadsSurface" StartPoint="0,0" EndPoint="0.75,1">
       <GradientStop Color="#202B42" Offset="0" />
@@ -27,6 +27,12 @@
       <Setter Property="Width" Value="30" />
       <Setter Property="Height" Value="30" />
       <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style x:Key="DownloadsMenuPresenter" TargetType="MenuFlyoutPresenter">
+      <Setter Property="Background" Value="#302D37" />
+    </Style>
+    <Style x:Key="DownloadsMenuItem" TargetType="MenuFlyoutItem">
+      <Setter Property="Foreground" Value="#FFF6FC" />
     </Style>
     <converters:FileTypeBrushConverter x:Key="FileTypeBrush" />
     <converters:ProgressColumnConverter x:Key="ProgressColumn" />
@@ -59,6 +65,7 @@
           <SymbolIcon Symbol="Find" />
         </Button>
         <TextBox x:Name="SearchBox" x:Uid="MainPage_SearchBox" Grid.Column="2" VerticalAlignment="Center"
+                 Foreground="#FFF6FC" Background="#252732"
                  Visibility="Collapsed" TextChanged="SearchBox_TextChanged" />
       </Grid>
 
@@ -74,7 +81,7 @@
         </ListView.ItemContainerStyle>
         <ListView.ItemTemplate>
           <DataTemplate x:DataType="models:DownloadFileInfo">
-            <Border Height="62" Padding="9,6,8,6" CornerRadius="7"
+            <Border Height="66" Padding="9,6,8,6" CornerRadius="7"
                     Background="#16E5CEDF" BorderBrush="#15E5CEDF" BorderThickness="1">
               <Grid ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
@@ -137,16 +144,28 @@
                             StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
                   </Grid>
-                  <Grid x:Name="TaskProgress" Grid.Row="1" Background="#65586B" CornerRadius="2"
-                        VerticalAlignment="Center" Margin="0,0,4,4" Height="4"
-                        AutomationProperties.Name="{x:Bind FileName}"
-                        AutomationProperties.HelpText="{x:Bind DownloadProcess, Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind DownloadProcess, Mode=OneWay}">
+                  <Grid Grid.Row="1" ColumnSpacing="8" Margin="0,0,4,2">
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="{x:Bind ProgressPercent, Mode=OneWay, Converter={StaticResource ProgressColumn}}" />
-                      <ColumnDefinition Width="{x:Bind ProgressPercent, Mode=OneWay, Converter={StaticResource ProgressColumn}, ConverterParameter=Remaining}" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="TaskProgressFill" Background="#F5A9CD" CornerRadius="2" />
+                    <Grid x:Name="TaskProgress" Background="#65586B" CornerRadius="2"
+                          VerticalAlignment="Center" Height="4"
+                          AutomationProperties.Name="{x:Bind FileName}"
+                          AutomationProperties.HelpText="{x:Bind DownloadProcess, Mode=OneWay}"
+                          ToolTipService.ToolTip="{x:Bind DownloadProcess, Mode=OneWay}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{x:Bind ProgressPercent, Mode=OneWay, Converter={StaticResource ProgressColumn}}" />
+                        <ColumnDefinition Width="{x:Bind ProgressPercent, Mode=OneWay, Converter={StaticResource ProgressColumn}, ConverterParameter=Remaining}" />
+                      </Grid.ColumnDefinitions>
+                      <Border x:Name="TaskProgressFill" Background="#F5A9CD" CornerRadius="2" />
+                    </Grid>
+                    <TextBlock x:Name="TaskSpeed" Grid.Column="1" Text="{x:Bind DownloadSpeed, Mode=OneWay}"
+                               Visibility="{x:Bind IsFinished, Mode=OneWay, Converter={StaticResource UnfinishedTaskVisibility}}"
+                               Foreground="#F4EAF2" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TaskStatus" Grid.Column="2" Text="{x:Bind DownloadProcess, Mode=OneWay}"
+                               Foreground="#F4EAF2" FontSize="12" VerticalAlignment="Center" />
                   </Grid>
                 </Grid>
               </Grid>
@@ -162,9 +181,9 @@
               HorizontalAlignment="Right" Style="{StaticResource IconButton}">
         <SymbolIcon Symbol="More" />
         <Button.Flyout>
-          <MenuFlyout>
-            <MenuFlyoutItem x:Uid="MainPage_ClearListButton" Click="ClearListButton_Click" />
-            <MenuFlyoutItem x:Uid="MainPage_AboutButton" Click="AboutButton_Click" />
+          <MenuFlyout MenuFlyoutPresenterStyle="{StaticResource DownloadsMenuPresenter}">
+            <MenuFlyoutItem x:Uid="MainPage_ClearListButton" Style="{StaticResource DownloadsMenuItem}" Click="ClearListButton_Click" />
+            <MenuFlyoutItem x:Uid="MainPage_AboutButton" Style="{StaticResource DownloadsMenuItem}" Click="AboutButton_Click" />
           </MenuFlyout>
         </Button.Flyout>
       </Button>

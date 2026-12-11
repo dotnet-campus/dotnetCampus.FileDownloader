@@ -149,14 +149,14 @@
   <data name="NewTaskPage_DownloadSourceTitle.Text"><value>Download URL</value></data>
   <data name="NewTaskPage_DownloadSourceTextBox.PlaceholderText"><value>Enter a download URL</value></data>
   <data name="NewTaskPage_SaveFolderTitle.Text"><value>Save location</value></data>
-  <data name="NewTaskPage_SaveFolderTextBox.PlaceholderText"><value>Enter or select a folder</value></data>
+  <data name="NewTaskPage_SavePathTextBox.PlaceholderText"><value>Enter the file path</value></data>
   <data name="NewTaskPage_BrowseButton.AutomationProperties.Name"><value>Choose save folder</value></data>
   <data name="NewTaskPage_BrowseButton.ToolTipService.ToolTip"><value>Choose save folder</value></data>
   <data name="NewTaskPage_DownloadButton.Content"><value>Create</value></data>
   <data name="NewTaskPage_CancelButton.Content"><value>Cancel</value></data>
-  <data name="NewTaskPage_InvalidAddress"><value>Enter an HTTP or HTTPS URL with a valid file name.</value></data>
-  <data name="NewTaskPage_InvalidFolder"><value>Enter a usable absolute folder path.</value></data>
-  <data name="NewTaskPage_ExistingFile"><value>A file or task with this name already exists. Choose another folder.</value></data>
+  <data name="NewTaskPage_InvalidAddress"><value>Enter a valid HTTP or HTTPS URL.</value></data>
+  <data name="NewTaskPage_InvalidSavePath"><value>Enter an absolute path with a valid file name.</value></data>
+  <data name="NewTaskPage_ExistingFile"><value>A file or task with this name already exists. Change the file name or folder.</value></data>
   <data name="NewTaskPage_SaveFailed"><value>Could not save the download task. Check the application's storage permissions.</value></data>
-  <data name="NewTaskPage_PickerUnavailable"><value>Could not open the folder picker. Enter the save folder manually.</value></data>
+  <data name="NewTaskPage_PickerUnavailable"><value>Could not open the folder picker. Enter the file path manually.</value></data>
 </root>
