@@ -15,7 +15,31 @@ namespace UnoFileDownloader.Business.Models
         private string _fileSize = string.Empty;
         private string _downloadSpeed = string.Empty;
         private bool _isFinished = false;
+        private double _progressPercent;
         public string FileName { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        internal string FileTypeLabel
+        {
+            get
+            {
+                var extension = Path.GetExtension(FileName);
+                return extension.Length is >= 2 and <= 5 ? extension[1..].ToUpperInvariant() : "";
+            }
+        }
+
+        [JsonIgnore]
+        public double ProgressPercent
+        {
+            get => IsFinished ? 100 : _progressPercent;
+            set
+            {
+                var percent = double.IsFinite(value) ? Math.Clamp(value, 0, 100) : 0;
+                if (percent == _progressPercent) return;
+                _progressPercent = percent;
+                OnPropertyChanged();
+            }
+        }
 
         /// <summary>
         ///     文件的大小
@@ -87,6 +111,7 @@ namespace UnoFileDownloader.Business.Models
                 if (value == _isFinished) return;
                 _isFinished = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(ProgressPercent));
             }
         }
 

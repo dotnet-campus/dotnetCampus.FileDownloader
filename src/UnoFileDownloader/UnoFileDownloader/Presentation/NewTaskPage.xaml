@@ -1,121 +1,53 @@
-﻿<Page
-    x:Class="UnoFileDownloader.Presentation.NewTaskPage"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:UnoFileDownloader.Presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" d:DataContext="{d:DesignInstance local:BindableNewTaskModel}">
-
+<UserControl x:Class="UnoFileDownloader.Presentation.NewTaskPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Grid>
     <Grid.RowDefinitions>
+      <RowDefinition Height="8" />
       <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <StackPanel Grid.Row="0" Padding="24,0">
-      <TextBlock
-        x:Uid="NewTaskPage_GridTitleTextBlock"
-        Margin="0,0,0,12"
-        FontSize="24"
-        FontWeight="SemiBold"
-        Text="[New Task]" />
-      <StackPanel
-        MinWidth="300"
-        MaxHeight="200"
-        Orientation="Vertical">
-        <StackPanel Orientation="Vertical">
-          <TextBlock
-            x:Uid="NewTaskPage_DownloadSourceTitle"
-            FontSize="16"
-            Text="[Download Source]" />
-          <Grid Margin="0,4,0,0" HorizontalAlignment="Stretch">
+    <Path x:Name="EditorPointer" Width="24" Height="8" Stretch="Fill" Margin="8,0,0,0"
+          HorizontalAlignment="Left" Data="M 0,8 L 12,0 L 24,8 Z"
+          Fill="#303340" Stroke="#575466" StrokeThickness="1" />
+    <Border Grid.Row="1" Background="#303340" BorderBrush="#575466" BorderThickness="1" CornerRadius="9">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="15,13" Spacing="7">
+          <TextBlock x:Name="EditorTitle" x:Uid="NewTaskPage_GridTitleTextBlock" FontSize="16"
+                     FontWeight="SemiBold" Foreground="#FFF6FC" Margin="0,0,0,4" />
+          <TextBlock x:Name="DownloadSourceTitle" x:Uid="NewTaskPage_DownloadSourceTitle" FontSize="12" Foreground="#D9D4DE" />
+          <TextBox x:Name="DownloadSourceTextBox" x:Uid="NewTaskPage_DownloadSourceTextBox" Background="#252732"
+                   Foreground="#FFF6FC" BorderBrush="#555767" CornerRadius="5" FontSize="12"
+                   AutomationProperties.LabeledBy="{Binding ElementName=DownloadSourceTitle}" TextChanged="DownloadSource_TextChanged" />
+          <TextBlock x:Name="SaveFolderTitle" x:Uid="NewTaskPage_SaveFolderTitle" FontSize="12" Foreground="#D9D4DE" />
+          <Grid ColumnSpacing="5">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition />
-              <!--<ColumnDefinition Width="32" />-->
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="38" />
             </Grid.ColumnDefinitions>
-            <TextBox
-              x:Name="DownloadSourceTextBox"
-              x:Uid="NewTaskPage_DownloadSourceTextBox"
-              BorderThickness="1"
-              PlaceholderText="[Please input the download source here]"
-              Text="{Binding DownloadSource,Mode=TwoWay}"/>
-            <!--<Button
-              x:Uid="NewTaskPage_DownloadSourceBrowseButton"
-              Grid.Column="1"
-              Width="32"
-              Height="32"
-              AutomationProperties.Name="[Browse BitTorrent or Metalink file button]"
-              Click="DownloadSourceBrowseButtonClick"
-              Content="&#xED25;"
-              FontFamily="Segoe MDL2 Assets"
-              FontSize="11"
-              ToolTipService.ToolTip="[Browse BitTorrent or Metalink file]" />-->
+            <TextBox x:Name="SavePathTextBox" x:Uid="NewTaskPage_SavePathTextBox" Background="#252732"
+                     Foreground="#FFF6FC" BorderBrush="#555767" CornerRadius="5" FontSize="12"
+                     AutomationProperties.LabeledBy="{Binding ElementName=SaveFolderTitle}" TextChanged="Input_TextChanged" />
+            <Button x:Name="BrowseButton" x:Uid="NewTaskPage_BrowseButton" Grid.Column="1" Padding="0"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MinWidth="0" CornerRadius="5"
+                    Background="#444654" Foreground="#FFF6FC" Click="BrowseButton_Click">
+              <SymbolIcon Symbol="Folder" />
+            </Button>
+          </Grid>
+          <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="#FFC1D5" FontSize="12" Visibility="Collapsed"
+                     AutomationProperties.LiveSetting="Polite" />
+          <Grid ColumnSpacing="8" Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="DownloadButton" x:Uid="NewTaskPage_DownloadButton" HorizontalAlignment="Stretch"
+                    FontWeight="SemiBold" Background="#EDABC9" Foreground="#261B26" CornerRadius="5"
+                    IsEnabled="False" Click="DownloadButton_Click" />
+            <Button x:Name="CancelButton" x:Uid="NewTaskPage_CancelButton" Grid.Column="1" HorizontalAlignment="Stretch"
+                    Background="#494A59" Foreground="#FFF6FC" CornerRadius="5" Click="CancelButton_Click" />
           </Grid>
         </StackPanel>
-        <!--<StackPanel Margin="0,8,0,0" Orientation="Vertical">
-          <TextBlock
-            x:Uid="NewTaskPage_FileNameTitle"
-            FontSize="16"
-            Text="[File Name]" />
-          <TextBox
-            x:Name="FileNameTextBox"
-            x:Uid="NewTaskPage_FileNameTextBox"
-            Margin="0,4,0,0"
-            BorderThickness="1"
-            PlaceholderText="[Please input the file name here]" />
-        </StackPanel>-->
-        <!--<StackPanel Margin="0,8,0,0" Orientation="Vertical">
-          <TextBlock
-            x:Uid="NewTaskPage_SaveFolderTitle"
-            FontSize="16"
-            Text="[Save Folder]" />
-          <Grid Margin="0,4,0,0" HorizontalAlignment="Stretch">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition />
-              <ColumnDefinition Width="32" />
-            </Grid.ColumnDefinitions>
-            <TextBox
-              x:Name="SaveFolderTextBox"
-              BorderThickness="1"
-              IsReadOnly="True"
-              PlaceholderText="N/A" />
-            <Button
-              x:Uid="NewTaskPage_SaveFolderBrowseButton"
-              Grid.Column="1"
-              Width="32"
-              Height="32"
-              AutomationProperties.Name="[Browse save folder Button]"
-              Click="SaveFolderBrowseButtonClick"
-              Content="&#xED25;"
-              FontFamily="Segoe MDL2 Assets"
-              FontSize="11"
-              ToolTipService.ToolTip="[Browse save folder]" />
-          </Grid>
-        </StackPanel>-->
-      </StackPanel>
-    </StackPanel>
-    <Grid Grid.Row="1" Padding="24">
-      <Grid.Background>
-        <SolidColorBrush Opacity="0.2" Color="{ThemeResource SystemChromeHighColor}" />
-      </Grid.Background>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="8" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <Button x:Name="DownloadButton"
-        x:Uid="NewTaskPage_DownloadButton"
-        Grid.Column="0"
-        HorizontalAlignment="Stretch"
-        Content="[Download]"
-        Command="{Binding StartDownloadAsync}"/>
-      <Button x:Name="CancelButton"
-        x:Uid="NewTaskPage_CancelButton"
-        Grid.Column="2"
-        HorizontalAlignment="Stretch"
-        Content="[Cancel]"
-        Command="{Binding CloseNewTask}"/>
-    </Grid>
+      </ScrollViewer>
+    </Border>
   </Grid>
-</Page>
+</UserControl>

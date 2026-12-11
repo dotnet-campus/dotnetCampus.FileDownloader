@@ -1,85 +1,193 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Diagnostics;
+using Microsoft.UI.Xaml.Input;
 using Uno.Logging;
+using UnoFileDownloader.Business;
 using UnoFileDownloader.Business.Models;
+using Windows.ApplicationModel.Resources;
 
-namespace UnoFileDownloader.Presentation
+namespace UnoFileDownloader.Presentation;
+
+public sealed partial class MainPage : Page
 {
-    public sealed partial class MainPage : Page
+    private ObservableCollection<DownloadFileInfo>? _downloads;
+    private readonly ObservableCollection<DownloadFileInfo> _matches = new();
+
+    public MainPage()
     {
-        public MainPage()
+        InitializeComponent();
+        DataContextChanged += (_, args) => AttachDownloads((args.NewValue as MainViewModel)?.DownloadFileInfoViewList);
+        Loaded += (_, _) => AttachDownloads((DataContext as MainViewModel)?.DownloadFileInfoViewList);
+        Unloaded += (_, _) => AttachDownloads(null);
+        EditorLayer.SizeChanged += (_, args) =>
         {
-            this.InitializeComponent();
+            NewTaskEditor.MaxHeight = Math.Max(0, args.NewSize.Height - 8);
+        };
+        NewTaskEditor.Closed += (_, _) => SetEditorOpen(false);
+    }
 
-            DataContextChanged += MainPage_DataContextChanged;
+    private void AttachDownloads(ObservableCollection<DownloadFileInfo>? downloads)
+    {
+        if (_downloads is not null)
+        {
+            _downloads.CollectionChanged -= DownloadsChanged;
+        }
+        _downloads = downloads;
+        if (_downloads is not null)
+        {
+            _downloads.CollectionChanged += DownloadsChanged;
+        }
+        UpdateSearch();
+    }
+
+    private void DownloadsChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateSearch();
+
+    private void SearchButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SearchBox.Visibility == Visibility.Visible)
+        {
+            SearchBox.Text = string.Empty;
+            SearchBox.Visibility = Visibility.Collapsed;
+            SearchButton.Focus(FocusState.Programmatic);
+        }
+        else
+        {
+            SearchBox.Visibility = Visibility.Visible;
+            SearchBox.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateSearch();
+
+    private void UpdateSearch()
+    {
+        var query = SearchBox.Text?.Trim();
+        if (_downloads is null || string.IsNullOrEmpty(query))
+        {
+            TaskList.ItemsSource = _downloads;
+            TaskListNoItemsTextBlock.Visibility = _downloads?.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+            TaskListNoItemsTextBlock.Text = ResourceLoader.GetForCurrentView().GetString("MainPage_TaskListNoItemsTextBlock/Text");
+            return;
         }
 
-        private BindableMainModel ViewModel => (BindableMainModel) DataContext;
-
-        private void MainPage_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+        _matches.Clear();
+        foreach (var download in _downloads.Where(download => download.FileName.Contains(query, StringComparison.OrdinalIgnoreCase)))
         {
-            if (args.NewValue is BindableMainModel model)
-            {
-                model.DownloadFileInfoViewList.CollectionChanged += DownloadFileInfoViewList_CollectionChanged;
-                UpdateTaskListNoItemsTextBlock();
-            }
-            else
-            {
-#if DEBUG
-                // 谁，是谁，乱改 DataContext 的类型！
-                // 在 WinUI 项目里面可能进入多次，这是符合预期的，只需要最后一次的 DataContext 是正确的就行了
-                Debugger.Break();
-#endif
-            }
+            _matches.Add(download);
+        }
+        TaskList.ItemsSource = _matches;
+        TaskListNoItemsTextBlock.Visibility = _matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        TaskListNoItemsTextBlock.Text = ResourceLoader.GetForCurrentView().GetString("MainPage_NoSearchResults");
+    }
+
+    private void NewTaskButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (EditorLayer.Visibility == Visibility.Visible)
+        {
+            SetEditorOpen(false);
+            return;
+        }
+        if (Application.Current is App { Services: { } services })
+        {
+            NewTaskEditor.Open(services.GetRequiredService<NewTaskModel>());
+            SetEditorOpen(true);
+            NewTaskEditor.FocusAddress();
+        }
+    }
+
+    private void SetEditorOpen(bool open)
+    {
+        if (!open && NewTaskEditor.IsBusy)
+        {
+            return;
+        }
+        EditorLayer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        WindowSurface.Background = (Microsoft.UI.Xaml.Media.Brush)Resources[open ? "EditorSurface" : "DownloadsSurface"];
+        if (!open)
+        {
+            NewTaskButton.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void EditorBackdrop_Tapped(object sender, TappedRoutedEventArgs e) => SetEditorOpen(false);
+
+    private void AboutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel model)
+        {
+            model.GoToAbout.Execute(null);
+        }
+    }
+
+    private async void ClearListButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App { Services: { } services })
+        {
+            await services.GetRequiredService<DownloadFileListManager>().RemoveFinishedAsync();
+        }
+    }
+
+    private void OpenFileButton_Click(object sender, RoutedEventArgs e) => OpenTaskItem(sender, folder: false);
+
+    private void OpenFolderButton_Click(object sender, RoutedEventArgs e) => OpenTaskItem(sender, folder: true);
+
+    private void OpenTaskItem(object sender, bool folder)
+    {
+        if (sender is Button { DataContext: DownloadFileInfo { IsFinished: true } item })
+        {
+            OpenItem(item.FilePath, folder);
+        }
+    }
+
+    private void TaskMoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DownloadFileInfo item } button)
+        {
+            return;
         }
 
-        private void DownloadFileInfoViewList_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        var resources = ResourceLoader.GetForCurrentView();
+        var menu = new MenuFlyout { MenuFlyoutPresenterStyle = (Style)Resources["DownloadsMenuPresenter"] };
+        var itemStyle = (Style)Resources["DownloadsMenuItem"];
+        if (item.IsFinished)
         {
-            UpdateTaskListNoItemsTextBlock();
+            var openFile = new MenuFlyoutItem { Text = resources.GetString("MainPage_OpenFile"), Style = itemStyle };
+            openFile.Click += (_, _) => OpenItem(item.FilePath, folder: false);
+            menu.Items.Add(openFile);
         }
-
-        /// <summary>
-        /// 更新任务列表的“没有任务”文本块的可见性。
-        /// </summary>
-        private void UpdateTaskListNoItemsTextBlock()
+        var openFolder = new MenuFlyoutItem { Text = resources.GetString("MainPage_OpenFolder"), Style = itemStyle };
+        openFolder.Click += (_, _) => OpenItem(item.FilePath, folder: true);
+        menu.Items.Add(openFolder);
+        if (item.IsFinished && Application.Current is App { Services: { } services })
         {
-            TaskListNoItemsTextBlock.Visibility =
-                // 如果下载列表为空，就显示“没有任务”文本块
-                ViewModel.DownloadFileInfoViewList.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var remove = new MenuFlyoutItem { Text = resources.GetString("MainPage_RemoveFromList"), Style = itemStyle };
+            remove.Click += async (_, _) => await services.GetRequiredService<DownloadFileListManager>().RemoveFinishedAsync(item);
+            menu.Items.Add(remove);
         }
+        menu.ShowAt(button);
+    }
 
-        private void DownloadItemOpenFileButton_OnClick(object sender, RoutedEventArgs e)
+    private void OpenItem(string filePath, bool folder)
+    {
+        try
         {
-            var button = (Button) sender;
-            var fileInfo = (DownloadFileInfo) button.DataContext;
-
-            if (!File.Exists(fileInfo.FilePath))
+            if (folder && OperatingSystem.IsWindows() && File.Exists(filePath))
             {
-                // 文件已经被删除了
-                return;
+                Process.Start("explorer.exe", $"/select,\"{filePath}\"");
             }
-
-            try
+            else if (folder && Path.GetDirectoryName(filePath) is { } directory && Directory.Exists(directory))
             {
-                // 先实现 Windows 下的打开文件功能。
-                Process.Start(new ProcessStartInfo(fileInfo.FilePath)
-                {
-                    UseShellExecute = true
-                });
+                Process.Start(new ProcessStartInfo(directory) { UseShellExecute = true });
             }
-            catch (Exception exception)
+            else if (!folder && File.Exists(filePath))
             {
-                // 忽略吧，可能是需要管理员权限，但是用户取消了
-                this.Log().LogWarning(exception, "打开文件失败");
+                Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true });
             }
         }
-
-        private void DownloadItemOpenContainFolderButton_OnClick(object sender, RoutedEventArgs e)
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            var button = (Button) sender;
-            var fileInfo = (DownloadFileInfo) button.DataContext;
-
-            // 先实现 Windows 下的打开文件夹功能。
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{fileInfo.FilePath}\"");
+            this.Log().LogWarning(exception, "Could not open download: {FilePath}", filePath);
         }
     }
 }
