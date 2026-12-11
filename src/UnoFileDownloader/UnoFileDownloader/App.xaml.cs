@@ -24,6 +24,13 @@ public partial class App : Application
 
     protected Window? MainWindow { get; private set; }
     protected IHost? Host { get; private set; }
+    internal IServiceProvider? Services => Host?.Services;
+#if WINDOWS
+    internal IntPtr MainWindowHandle => MainWindow is null ? IntPtr.Zero : WinRT.Interop.WindowNative.GetWindowHandle(MainWindow);
+#endif
+
+    /// <summary>Configures the download list service used by the application shell.</summary>
+    protected virtual void ConfigureDownloadList(IServiceCollection services) => services.AddSingleton<DownloadFileListManager>();
 
     protected async override void OnLaunched(LaunchActivatedEventArgs args)
     {
@@ -43,16 +50,22 @@ public partial class App : Application
                             return new DispatcherQueueProvider(MainWindow!.DispatcherQueue);
                         });
                         
-                        // 下载文件管理器
-                        services.AddSingleton<DownloadFileListManager>();
+                        ConfigureDownloadList(services);
+                        services.AddSingleton<NewTaskModel>();
                     })
                     .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
                     ;
             });
         MainWindow = builder.Window;
-        //MainWindow = new Window();
+#if WINDOWS
+        var scale = GetDpiForWindow(MainWindowHandle) / 96d;
+        if (scale > 0)
+        {
+            MainWindow.AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(394 * scale), (int)(476 * scale)));
+        }
+#endif
 #if DEBUG
-        MainWindow.EnableHotReload();
+        MainWindow.UseStudio();
 #endif
         Host = await builder.NavigateAsync<Shell>();
         var localizationService = Host.Services.GetRequiredService<ILocalizationService>();
@@ -91,6 +104,11 @@ public partial class App : Application
         MainWindow.Activate();
     }
     
+#if WINDOWS
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr window);
+#endif
+
     private static void RegisterRoutes(IViewRegistry views, IRouteRegistry routes)
     {
         views.Register
@@ -98,7 +116,6 @@ public partial class App : Application
             new ViewMap(ViewModel: typeof(ShellModel), View: typeof(Shell)),
             new ViewMap<MainPage, MainModel>(),
             new ViewMap<AboutPage, AboutModel>(),
-            new ViewMap<NewTaskPage, NewTaskModel>(),
             new DataViewMap<SecondPage, SecondModel, Entity>()
         );
         
@@ -111,7 +128,6 @@ public partial class App : Application
                     new RouteMap("Main",   View: views.FindByViewModel<MainModel>()),
                     new RouteMap("Second", View: views.FindByViewModel<SecondModel>()),
                     new RouteMap("About",  View: views.FindByViewModel<AboutModel>()),
-                    new RouteMap("NewTask",View: views.FindByViewModel<NewTaskModel>()),
                 }
             )
         );

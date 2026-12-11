@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!--
     Microsoft ResX Schema
@@ -118,6 +118,45 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ApplicationName" xml:space="preserve">
-    <value>UnoFileDownloader-en</value>
+    <value>Downloader</value>
   </data>
+  <data name="AboutPage_CloseButton.Content"><value>Close</value></data>
+  <data name="AboutPage_GridTitleTextBlock.Text"><value>About</value></data>
+  <data name="MainPage_NewTaskButton.AutomationProperties.Name"><value>New download task</value></data>
+  <data name="MainPage_NewTaskButton.ToolTipService.ToolTip"><value>New download task</value></data>
+  <data name="MainPage_SearchButton.AutomationProperties.Name"><value>Search</value></data>
+  <data name="MainPage_SearchButton.ToolTipService.ToolTip"><value>Search</value></data>
+  <data name="MainPage_SearchBox.PlaceholderText"><value>Search downloads</value></data>
+  <data name="MainPage_TaskListNoItemsTextBlock.Text"><value>No downloads</value></data>
+  <data name="MainPage_NoSearchResults"><value>No matching downloads</value></data>
+  <data name="MainPage_PauseButton.AutomationProperties.Name"><value>Pause (not available)</value></data>
+  <data name="MainPage_RemoveButton.AutomationProperties.Name"><value>Remove completed download</value></data>
+  <data name="MainPage_RemoveButton.ToolTipService.ToolTip"><value>Remove from the list (keep file)</value></data>
+  <data name="MainPage_MoreButton.AutomationProperties.Name"><value>More download actions</value></data>
+  <data name="MainPage_MenuButton.AutomationProperties.Name"><value>Application menu</value></data>
+  <data name="MainPage_ClearListButton.Text"><value>Clear completed downloads</value></data>
+  <data name="MainPage_AboutButton.Text"><value>About</value></data>
+  <data name="MainPage_OpenFile"><value>Open file</value></data>
+  <data name="MainPage_OpenFolder"><value>Open containing folder</value></data>
+  <data name="MainPage_OpenFileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Open file</value></data>
+  <data name="MainPage_OpenFileButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Open file</value></data>
+  <data name="MainPage_OpenFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Open containing folder</value></data>
+  <data name="MainPage_OpenFolderButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Open containing folder</value></data>
+  <data name="MainPage_RemoveFromList"><value>Remove from the list (keep file)</value></data>
+  <data name="MainPage_DownloadComplete"><value>Completed</value></data>
+  <data name="MainPage_DownloadFailed"><value>Download failed</value></data>
+  <data name="NewTaskPage_GridTitleTextBlock.Text"><value>New download task</value></data>
+  <data name="NewTaskPage_DownloadSourceTitle.Text"><value>Download URL</value></data>
+  <data name="NewTaskPage_DownloadSourceTextBox.PlaceholderText"><value>Enter a download URL</value></data>
+  <data name="NewTaskPage_SaveFolderTitle.Text"><value>Save location</value></data>
+  <data name="NewTaskPage_SaveFolderTextBox.PlaceholderText"><value>Enter or select a folder</value></data>
+  <data name="NewTaskPage_BrowseButton.AutomationProperties.Name"><value>Choose save folder</value></data>
+  <data name="NewTaskPage_BrowseButton.ToolTipService.ToolTip"><value>Choose save folder</value></data>
+  <data name="NewTaskPage_DownloadButton.Content"><value>Create</value></data>
+  <data name="NewTaskPage_CancelButton.Content"><value>Cancel</value></data>
+  <data name="NewTaskPage_InvalidAddress"><value>Enter an HTTP or HTTPS URL with a valid file name.</value></data>
+  <data name="NewTaskPage_InvalidFolder"><value>Enter a usable absolute folder path.</value></data>
+  <data name="NewTaskPage_ExistingFile"><value>A file or task with this name already exists. Choose another folder.</value></data>
+  <data name="NewTaskPage_SaveFailed"><value>Could not save the download task. Check the application's storage permissions.</value></data>
+  <data name="NewTaskPage_PickerUnavailable"><value>Could not open the folder picker. Enter the save folder manually.</value></data>
 </root>

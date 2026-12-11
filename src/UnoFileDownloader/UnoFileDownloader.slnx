@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Project Path="../dotnetCampus.FileDownloader/dotnetCampus.FileDownloader.csproj" />
+  <Project Path="UnoFileDownloader.HeadlessTests/UnoFileDownloader.HeadlessTests.csproj" />
+  <Project Path="UnoFileDownloader/UnoFileDownloader.csproj">
+    <Deploy />
+  </Project>
+</Solution>
