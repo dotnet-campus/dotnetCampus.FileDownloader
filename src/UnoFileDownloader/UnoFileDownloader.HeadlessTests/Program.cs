@@ -220,6 +220,8 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         var pointer = (FrameworkElement)newTask.FindName("EditorPointer");
         var add = (FrameworkElement)main.FindName("NewTaskButton");
         await WaitAsync(() => pointer.ActualWidth > 0);
+        Assert.AreEqual(layer.ActualWidth - newTask.Margin.Left - newTask.Margin.Right, newTask.ActualWidth, 0.5,
+            "The editor should fill the available width between its margins.");
         Assert.AreEqual(CenterIn(add, root).X, CenterIn(pointer, root).X, 0.5, "The pointer should align with the add button.");
         AssertText(newTask, "EditorTitle", "NewTaskPage_GridTitleTextBlock/Text", resources);
         AssertText(newTask, "DownloadSourceTitle", "NewTaskPage_DownloadSourceTitle/Text", resources);
@@ -335,7 +337,7 @@ internal sealed class SnapshotApp(string results, TaskCompletionSource completio
         await WaitAsync(() =>
         {
             root.UpdateLayout();
-            page = Descendants(root).OfType<T>().FirstOrDefault(p => p.IsLoaded && p.ActualWidth > 0 && p.ActualHeight > 0);
+            page = Descendants(root).OfType<T>().FirstOrDefault(p => p.IsLoaded && p.DataContext is not null && p.ActualWidth > 0 && p.ActualHeight > 0);
             return page is not null;
         });
         var loaded = page ?? throw new InvalidOperationException($"{typeof(T).Name} was not loaded.");

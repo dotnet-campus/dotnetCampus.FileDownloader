@@ -22,7 +22,6 @@ public sealed partial class MainPage : Page
         Unloaded += (_, _) => AttachDownloads(null);
         EditorLayer.SizeChanged += (_, args) =>
         {
-            NewTaskEditor.Width = Math.Min(340, Math.Max(0, args.NewSize.Width - 24));
             NewTaskEditor.MaxHeight = Math.Max(0, args.NewSize.Height - 8);
         };
         NewTaskEditor.Closed += (_, _) => SetEditorOpen(false);
