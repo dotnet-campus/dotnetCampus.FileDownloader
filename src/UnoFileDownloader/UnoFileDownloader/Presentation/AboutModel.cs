@@ -24,8 +24,7 @@ namespace UnoFileDownloader.Presentation
            Localizer = localizer;
             Dispatcher = dispatcherQueueProvider.Dispatcher;
 
-            var assemblyVersionAttribute = typeof(App).Assembly.GetAssemblyAttribute<AssemblyVersionAttribute>();
-            var versionText = assemblyVersionAttribute?.Version ?? "1.0.0";
+            var versionText = typeof(App).Assembly.GetName().Version?.ToString() ?? "1.0.0";
             _appInfo = $"{localizer["ApplicationName"]} {versionText}";
         }
 

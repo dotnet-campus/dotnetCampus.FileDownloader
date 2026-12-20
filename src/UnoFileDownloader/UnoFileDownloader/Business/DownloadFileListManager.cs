@@ -15,7 +15,8 @@ namespace UnoFileDownloader.Business
     {
         public ObservableCollection<DownloadFileInfo> DownloadFileInfoList { get; } = new ObservableCollection<DownloadFileInfo>();
 
-        public async Task InitAsync()
+        /// <summary>Loads any persisted tasks into the live list.</summary>
+        public virtual async Task InitAsync()
         {
             var list = await ReadDownloadedFileListAsync();
             if (list != null)
@@ -24,7 +25,34 @@ namespace UnoFileDownloader.Business
             }
         }
 
-        public Task SaveAsync() => WriteDownloadedFileListToFileAsync(DownloadFileInfoList.ToList());
+        private readonly SemaphoreSlim _saveLock = new(1, 1);
+
+        /// <summary>Saves the current list without overlapping another write.</summary>
+        public virtual async Task SaveAsync()
+        {
+            await _saveLock.WaitAsync();
+            try
+            {
+                await WriteDownloadedFileListToFileAsync(DownloadFileInfoList.ToList());
+            }
+            finally
+            {
+                _saveLock.Release();
+            }
+        }
+
+        internal async Task RemoveFinishedAsync(DownloadFileInfo? item = null)
+        {
+            var removed = false;
+            foreach (var completed in DownloadFileInfoList.Where(download => download.IsFinished && (item is null || item == download)).ToArray())
+            {
+                removed |= DownloadFileInfoList.Remove(completed);
+            }
+            if (removed)
+            {
+                await SaveAsync();
+            }
+        }
 
         public async Task AddDownloadFileAsync(DownloadFileInfo downloadFileInfo)
         {
